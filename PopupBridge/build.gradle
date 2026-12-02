@@ -42,7 +42,6 @@ dependencies {
     implementation libs.datastore.preferences
 
     testImplementation libs.junit
-    testImplementation libs.mockito.core
     testImplementation libs.robolectric
     testImplementation libs.mockk
     testImplementation libs.kotlinx.coroutines.test
