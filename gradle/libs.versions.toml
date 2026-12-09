@@ -8,11 +8,12 @@ detekt = "1.23.6"
 deviceAutomatorVersion = "1.0.0"
 androidGradlePlugin = "8.13.2"
 junitVersion = "4.13.2"
+junitJupiterVersion = "5.11.4"
 kotlinAndroidVersion = "2.1.10"
 kotlinxCoroutinesTestVersion = "1.10.2"
 lifecycleRuntimeVersion = "2.8.7"
 mockkVersion = "1.13.17"
-robolectricVersion = "4.17"
+robolectricVersion = "4.19-beta-1"
 nexusPublishPluginVersion = "1.1.0"
 
 [libraries]
@@ -25,11 +26,15 @@ detekt-formatting = { module = "io.gitlab.arturbosch.detekt:detekt-formatting", 
 device-automator = { module = "com.braintreepayments:device-automator", version.ref = "deviceAutomatorVersion" }
 gradle = { module = "com.android.tools.build:gradle", version.ref = "androidGradlePlugin" }
 junit = { module = "junit:junit", version.ref = "junitVersion" }
+junit-bom = { module = "org.junit:junit-bom", version.ref = "junitJupiterVersion" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlinAndroidVersion" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinxCoroutinesTestVersion" }
 lifecycle-runtime = { module = "androidx.lifecycle:lifecycle-runtime", version.ref = "lifecycleRuntimeVersion" }
 mockk = { module = "io.mockk:mockk", version.ref = "mockkVersion" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectricVersion" }
+robolectric-junit-platform = { module = "org.robolectric:junit-platform", version.ref = "robolectricVersion" }
 
 [plugins]
 detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }

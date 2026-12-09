@@ -1,8 +1,8 @@
 package com.braintreepayments.api.internal
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import org.junit.jupiter.api.Test
 
 class UUIDHelperUnitTest {
 

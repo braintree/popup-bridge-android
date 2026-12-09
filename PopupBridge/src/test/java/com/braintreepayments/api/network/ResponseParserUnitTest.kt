@@ -1,8 +1,8 @@
 package com.braintreepayments.api.network
 
-import org.junit.Assert.assertEquals
-import org.junit.Before
-import org.junit.Test
+import kotlin.test.assertEquals
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.util.zip.GZIPOutputStream
@@ -11,7 +11,7 @@ class ResponseParserUnitTest {
 
     private lateinit var responseParser: ResponseParser
 
-    @Before
+    @BeforeEach
     fun setUp() {
         responseParser = ResponseParser()
     }
