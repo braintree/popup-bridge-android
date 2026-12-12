@@ -8,8 +8,8 @@ import io.mockk.verify
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.runTest
-import org.junit.After
-import org.junit.Test
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Test
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
@@ -39,7 +39,7 @@ class PostRequestExecutorUnitTest {
         subject = PostRequestExecutor(responseParser, StandardTestDispatcher(testScheduler))
     }
 
-    @After
+    @AfterEach
     fun tearDown() {
         unmockkAll()
     }

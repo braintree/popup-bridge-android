@@ -1,16 +1,16 @@
 package com.braintreepayments.api.internal
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Before
-import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
 class PopupBridgeJavascriptInterfaceUnitTest {
 
     private lateinit var subject: PopupBridgeJavascriptInterface
     private val returnUrlScheme = "test-scheme"
 
-    @Before
+    @BeforeEach
     fun setup() {
         subject = PopupBridgeJavascriptInterface(returnUrlScheme)
     }
