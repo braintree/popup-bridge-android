@@ -1,0 +1,33 @@
+// Shared configuration for the Popup Bridge Android library module.
+// Apply alongside the Android library and Kotlin plugins; per-module settings
+// (namespace, buildConfigFields, etc.) stay in the module's build.gradle.
+
+plugins.withId('com.android.library') {
+    android {
+        defaultConfig {
+            minSdkVersion rootProject.minSdkVersion
+            targetSdkVersion rootProject.targetSdkVersion
+            compileSdk rootProject.compileSdkVersion
+
+            testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+        }
+
+        testOptions {
+            unitTests {
+                includeAndroidResources = true
+                all {
+                    useJUnitPlatform()
+                }
+            }
+        }
+
+        compileOptions {
+            sourceCompatibility JavaVersion.VERSION_11
+            targetCompatibility JavaVersion.VERSION_11
+        }
+
+        kotlinOptions {
+            jvmTarget = '11'
+        }
+    }
+}
