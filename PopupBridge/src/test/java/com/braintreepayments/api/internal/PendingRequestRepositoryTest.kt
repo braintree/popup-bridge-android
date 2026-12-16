@@ -10,22 +10,23 @@ import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Before
-import org.junit.Rule
-import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.extension.RegisterExtension
+import org.junit.jupiter.api.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PendingRequestRepositoryTest {
 
-    @get:Rule
+    @JvmField
+    @RegisterExtension
     val coroutineTestRule = CoroutineTestRule()
 
     private lateinit var dataStore: DataStore<Preferences>
     private lateinit var subject: PendingRequestRepository
 
-    @Before
+    @BeforeEach
     fun setUp() {
         dataStore = DataStoreMock()
         subject = PendingRequestRepository(

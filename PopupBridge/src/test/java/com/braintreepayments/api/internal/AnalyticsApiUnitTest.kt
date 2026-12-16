@@ -6,14 +6,14 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
-import org.junit.Before
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
+import org.robolectric.junit.jupiter.RobolectricExtension
 import java.net.URL
 import kotlin.test.assertEquals
 
-@RunWith(RobolectricTestRunner::class)
+@ExtendWith(RobolectricExtension::class)
 class AnalyticsApiUnitTest {
 
     private lateinit var postRequestExecutor: PostRequestExecutor
@@ -22,7 +22,7 @@ class AnalyticsApiUnitTest {
     private lateinit var time: Time
     private lateinit var analyticsApi: AnalyticsApi
 
-    @Before
+    @BeforeEach
     fun setUp() {
         postRequestExecutor = mockk(relaxed = true)
         deviceRepository = mockk(relaxed = true)
