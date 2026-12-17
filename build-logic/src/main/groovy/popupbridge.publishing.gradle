@@ -18,7 +18,6 @@ ext["signing.secretKeyRingFile"] = System.getenv('SIGNING_KEY_FILE') ?: ''
 
 plugins.withId('com.android.library') {
     android {
-        // Publish a sources jar via AGP instead of a hand-rolled Jar task.
         publishing {
             singleVariant('release') {
                 withSourcesJar()
