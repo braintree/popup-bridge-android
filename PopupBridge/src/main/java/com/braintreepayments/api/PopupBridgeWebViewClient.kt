@@ -129,7 +129,8 @@ class PopupBridgeWebViewClient(
     override fun shouldInterceptRequest(
         view: WebView?,
         request: WebResourceRequest?,
-    ): WebResourceResponse? = delegate?.shouldInterceptRequest(view, request) ?: super.shouldInterceptRequest(view, request)
+    ): WebResourceResponse? =
+        delegate?.shouldInterceptRequest(view, request) ?: super.shouldInterceptRequest(view, request)
 
     override fun onUnhandledKeyEvent(
         view: WebView?,

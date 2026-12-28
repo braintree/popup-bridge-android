@@ -38,7 +38,8 @@ class PopupBridgeClient
                 coroutineScope = activity.lifecycleScope,
             ),
         analyticsParamRepository: AnalyticsParamRepository = AnalyticsParamRepository.instance,
-        popupBridgeJavascriptInterface: PopupBridgeJavascriptInterface = PopupBridgeJavascriptInterface(returnUrlScheme),
+        popupBridgeJavascriptInterface: PopupBridgeJavascriptInterface =
+            PopupBridgeJavascriptInterface(returnUrlScheme),
     ) {
         private val activityRef = WeakReference(activity)
         private val webViewRef = WeakReference(webView)
@@ -50,8 +51,9 @@ class PopupBridgeClient
         /**
          * Ensures that [handleReturnToApp] is only called once, even if both `onResume` and `onNewIntent` invoke it.
          *
-         * If the host app's Activity has a launch type of singleTop, singleTask, or singleInstance, [handleReturnToApp]
-         * should be called in both onResume and onNewIntent. This is to cover all cases where the user cancels the flow.
+         * If the host app's Activity has a launch type of singleTop, singleTask, or singleInstance,
+         * [handleReturnToApp] should be called in both onResume and onNewIntent. This is to cover all cases where
+         * the user cancels the flow.
          *
          * Since the [PendingRequestRepository] functions are suspend functions, we need to ensure that the
          * [handleReturnToApp] logic is only invoked once.
@@ -131,7 +133,8 @@ class PopupBridgeClient
                 pendingRequestRepository.clearPendingRequest()
 
                 when (val browserSwitchFinalResult = browserSwitchClient.completeRequest(intent, pendingRequest)) {
-                    is BrowserSwitchFinalResult.Success -> runNotifyCompleteJavaScript(browserSwitchFinalResult.returnUrl)
+                    is BrowserSwitchFinalResult.Success ->
+                        runNotifyCompleteJavaScript(browserSwitchFinalResult.returnUrl)
                     is BrowserSwitchFinalResult.Failure ->
                         runErrorJavaScript(
                             browserSwitchFinalResult.error.message ?: "Browser switch failed",
