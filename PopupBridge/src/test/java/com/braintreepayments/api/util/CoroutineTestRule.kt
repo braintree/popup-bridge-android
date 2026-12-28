@@ -12,9 +12,9 @@ import org.junit.jupiter.api.extension.BeforeEachCallback
 import org.junit.jupiter.api.extension.ExtensionContext
 
 class CoroutineTestRule(
-    val testDispatcher: TestDispatcher = StandardTestDispatcher(TestCoroutineScheduler())
-) : BeforeEachCallback, AfterEachCallback {
-
+    val testDispatcher: TestDispatcher = StandardTestDispatcher(TestCoroutineScheduler()),
+) : BeforeEachCallback,
+    AfterEachCallback {
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun beforeEach(context: ExtensionContext) {
         Dispatchers.setMain(testDispatcher)

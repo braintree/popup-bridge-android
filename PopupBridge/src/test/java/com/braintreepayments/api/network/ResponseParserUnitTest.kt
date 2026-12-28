@@ -1,14 +1,13 @@
 package com.braintreepayments.api.network
 
-import kotlin.test.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.util.zip.GZIPOutputStream
+import kotlin.test.assertEquals
 
 class ResponseParserUnitTest {
-
     private lateinit var responseParser: ResponseParser
 
     @BeforeEach

@@ -6,9 +6,9 @@ import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import io.mockk.every
 import io.mockk.mockk
-import kotlin.test.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import kotlin.test.assertEquals
 
 /**
  * Unit tests for [DeviceRepository].
@@ -17,7 +17,6 @@ import org.junit.jupiter.api.Test
  * unit tested.
  */
 class DeviceRepositoryUnitTest {
-
     private val mockContext = mockk<Context>(relaxed = true)
     private val mockPackageManager = mockk<PackageManager>(relaxed = true)
     private val mockApplicationInfo = mockk<ApplicationInfo>(relaxed = true)

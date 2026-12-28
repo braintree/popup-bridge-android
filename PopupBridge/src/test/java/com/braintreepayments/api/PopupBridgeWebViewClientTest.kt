@@ -15,19 +15,18 @@ import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import io.mockk.verify
-import kotlin.test.assertEquals
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.extension.ExtendWith
 import org.robolectric.junit.jupiter.RobolectricExtension
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @ExtendWith(RobolectricExtension::class)
 class PopupBridgeWebViewClientTest {
-
     private val sut = PopupBridgeWebViewClient()
     private val webView = mockk<WebView>(relaxed = true)
 
@@ -45,46 +44,53 @@ class PopupBridgeWebViewClientTest {
     @Test
     fun `on init, when venmo installed, isVenmoInstalled is set to true on the popupBridgeJavascriptInterface`() =
         runTest {
-        every { webView.context.isVenmoInstalled() } returns true
+            every { webView.context.isVenmoInstalled() } returns true
 
-        sut.onPageFinished(webView, "https://example.com")
+            sut.onPageFinished(webView, "https://example.com")
 
-        verify {
-            webView.evaluateJavascript(withArg { javascriptString ->
-                assertEquals(getExpectedVenmoInstalledJavascript(true), javascriptString)
-            }, null)
+            verify {
+                webView.evaluateJavascript(
+                    withArg { javascriptString ->
+                        assertEquals(getExpectedVenmoInstalledJavascript(true), javascriptString)
+                    },
+                    null,
+                )
+            }
+
+            unmockkAll()
         }
-
-        unmockkAll()
-    }
 
     @Test
     fun `on init, when venmo is not installed, isVenmoInstalled is false on javascriptInterface`() =
         runTest {
-        every { webView.context.isVenmoInstalled() } returns false
+            every { webView.context.isVenmoInstalled() } returns false
 
-        sut.onPageFinished(webView, "https://example.com")
+            sut.onPageFinished(webView, "https://example.com")
 
-        verify {
-            webView.evaluateJavascript(withArg { javascriptString ->
-                assertEquals(getExpectedVenmoInstalledJavascript(false), javascriptString)
-            }, null)
+            verify {
+                webView.evaluateJavascript(
+                    withArg { javascriptString ->
+                        assertEquals(getExpectedVenmoInstalledJavascript(false), javascriptString)
+                    },
+                    null,
+                )
+            }
+
+            unmockkAll()
         }
 
-        unmockkAll()
-    }
-
     @Test
-    fun `onPageFinished calls delegate when provided`() = runTest {
-        val delegate = mockk<WebViewClient>(relaxed = true)
-        val sutWithDelegate = PopupBridgeWebViewClient(delegate)
-        every { webView.context.isVenmoInstalled() } returns false
+    fun `onPageFinished calls delegate when provided`() =
+        runTest {
+            val delegate = mockk<WebViewClient>(relaxed = true)
+            val sutWithDelegate = PopupBridgeWebViewClient(delegate)
+            every { webView.context.isVenmoInstalled() } returns false
 
-        sutWithDelegate.onPageFinished(webView, "https://example.com")
+            sutWithDelegate.onPageFinished(webView, "https://example.com")
 
-        verify { delegate.onPageFinished(webView, "https://example.com") }
-        unmockkAll()
-    }
+            verify { delegate.onPageFinished(webView, "https://example.com") }
+            unmockkAll()
+        }
 
     @Suppress("DEPRECATION")
     @Test
@@ -384,20 +390,22 @@ class PopupBridgeWebViewClientTest {
         sut.onReceivedLoginRequest(webView, "realm", "account", "args")
     }
 
-    private fun getExpectedVenmoInstalledJavascript(isVenmoInstalled: Boolean): String {
-        return String.format(
-            ("" +
-                "function setVenmoInstalled() {" +
-                "    window.popupBridge.isVenmoInstalled = %s;" +
-                "}" +
+    private fun getExpectedVenmoInstalledJavascript(isVenmoInstalled: Boolean): String =
+        String.format(
+            (
                 "" +
-                "if (document.readyState === 'complete') {" +
-                "  setVenmoInstalled();" +
-                "} else {" +
-                "  window.addEventListener('load', function () {" +
-                "    setVenmoInstalled();" +
-                "  });" +
-                "}"), isVenmoInstalled
+                    "function setVenmoInstalled() {" +
+                    "    window.popupBridge.isVenmoInstalled = %s;" +
+                    "}" +
+                    "" +
+                    "if (document.readyState === 'complete') {" +
+                    "  setVenmoInstalled();" +
+                    "} else {" +
+                    "  window.addEventListener('load', function () {" +
+                    "    setVenmoInstalled();" +
+                    "  });" +
+                    "}"
+            ),
+            isVenmoInstalled,
         )
-    }
 }

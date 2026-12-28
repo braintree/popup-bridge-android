@@ -12,19 +12,17 @@ import kotlin.collections.component2
 import kotlin.collections.iterator
 
 class DataStoreMock : DataStore<Preferences> {
-
     private val preferencesFlow = MutableStateFlow<Preferences>(emptyPreferences())
     private val lock = Mutex()
 
     override val data: Flow<Preferences>
         get() = preferencesFlow
 
-    override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences {
-        return lock.withLock {
+    override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences =
+        lock.withLock {
             val currentPreferences = preferencesFlow.value.toMutablePreferences()
             val updatedPreferences = transform(currentPreferences)
             preferencesFlow.value = updatedPreferences
             updatedPreferences
         }
-    }
 }

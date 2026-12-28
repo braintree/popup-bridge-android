@@ -22,7 +22,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class PostRequestExecutorUnitTest {
-
     private val responseParser = mockk<ResponseParser>(relaxed = true)
 
     private lateinit var subject: PostRequestExecutor
@@ -45,104 +44,113 @@ class PostRequestExecutorUnitTest {
     }
 
     @Test
-    fun `calling execute sets the correct properties on HttpURLConnection`() = runTest {
-        initSubject(testScheduler)
+    fun `calling execute sets the correct properties on HttpURLConnection`() =
+        runTest {
+            initSubject(testScheduler)
 
-        subject.execute(url, jsonBody)
+            subject.execute(url, jsonBody)
 
-        verify {
-            with(connection) {
-                requestMethod = "POST"
-                doOutput = true
-                connectTimeout = 10000
-                readTimeout = 10000
-                setRequestProperty("Content-Type", "application/json")
-                setRequestProperty("Accept-Encoding", "gzip")
-                setRequestProperty("Accept-Language", Locale.getDefault().language)
+            verify {
+                with(connection) {
+                    requestMethod = "POST"
+                    doOutput = true
+                    connectTimeout = 10000
+                    readTimeout = 10000
+                    setRequestProperty("Content-Type", "application/json")
+                    setRequestProperty("Accept-Encoding", "gzip")
+                    setRequestProperty("Accept-Language", Locale.getDefault().language)
+                }
             }
         }
-    }
 
     @Test
-    fun `calling execute with a HttpURLConnection throws an IllegalArgumentException`() = runTest {
-        initSubject(testScheduler)
-        every { url.openConnection() } returns mockk<HttpURLConnection>()
+    fun `calling execute with a HttpURLConnection throws an IllegalArgumentException`() =
+        runTest {
+            initSubject(testScheduler)
+            every { url.openConnection() } returns mockk<HttpURLConnection>()
 
-        val exception = assertFailsWith<IllegalArgumentException> {
+            val exception =
+                assertFailsWith<IllegalArgumentException> {
+                    subject.execute(url, jsonBody)
+                }
+
+            assertEquals("Only HTTPS is supported", exception.message)
+        }
+
+    @Test
+    fun `calling execute writes, flushes, and closes the OutputStreamWriter`() =
+        runTest {
+            initSubject(testScheduler)
+            val outputStream = mockk<OutputStream>(relaxed = true)
+            every { connection.outputStream } returns outputStream
+
             subject.execute(url, jsonBody)
+
+            verify {
+                OutputStreamWriter(outputStream).write(jsonBody)
+                OutputStreamWriter(outputStream).flush()
+                OutputStreamWriter(outputStream).close()
+            }
         }
 
-        assertEquals("Only HTTPS is supported", exception.message)
-    }
-
     @Test
-    fun `calling execute writes, flushes, and closes the OutputStreamWriter`() = runTest {
-        initSubject(testScheduler)
-        val outputStream = mockk<OutputStream>(relaxed = true)
-        every { connection.outputStream } returns outputStream
+    fun `calling execute with a 200 response and non gzip encoding, returns the response`() =
+        runTest {
+            initSubject(testScheduler)
+            val expectedResponse = "expectedResponse"
+            val inputStream = mockk<InputStream>(relaxed = true)
+            every { connection.inputStream } returns inputStream
+            every { connection.contentEncoding } returns "notGzip"
+            every { connection.responseCode } returns 200
+            every { (responseParser.parse(inputStream, false)) } returns expectedResponse
 
-        subject.execute(url, jsonBody)
+            val result = subject.execute(url, jsonBody)
 
-        verify {
-            OutputStreamWriter(outputStream).write(jsonBody)
-            OutputStreamWriter(outputStream).flush()
-            OutputStreamWriter(outputStream).close()
+            assertEquals(result, expectedResponse)
         }
-    }
 
     @Test
-    fun `calling execute with a 200 response and non gzip encoding, returns the response`() = runTest {
-        initSubject(testScheduler)
-        val expectedResponse = "expectedResponse"
-        val inputStream = mockk<InputStream>(relaxed = true)
-        every { connection.inputStream } returns inputStream
-        every { connection.contentEncoding } returns "notGzip"
-        every { connection.responseCode } returns 200
-        every { (responseParser.parse(inputStream, false)) } returns expectedResponse
+    fun `calling execute with a 200 response and gzip encoding, returns the response`() =
+        runTest {
+            initSubject(testScheduler)
+            val expectedResponse = "expectedResponse"
+            val inputStream = mockk<InputStream>(relaxed = true)
+            every { connection.inputStream } returns inputStream
+            every { connection.contentEncoding } returns "gzip"
+            every { connection.responseCode } returns 200
+            every { (responseParser.parse(inputStream, true)) } returns expectedResponse
 
-        val result = subject.execute(url, jsonBody)
+            val result = subject.execute(url, jsonBody)
 
-        assertEquals(result, expectedResponse)
-    }
-
-    @Test
-    fun `calling execute with a 200 response and gzip encoding, returns the response`() = runTest {
-        initSubject(testScheduler)
-        val expectedResponse = "expectedResponse"
-        val inputStream = mockk<InputStream>(relaxed = true)
-        every { connection.inputStream } returns inputStream
-        every { connection.contentEncoding } returns "gzip"
-        every { connection.responseCode } returns 200
-        every { (responseParser.parse(inputStream, true)) } returns expectedResponse
-
-        val result = subject.execute(url, jsonBody)
-
-        assertEquals(result, expectedResponse)
-    }
+            assertEquals(result, expectedResponse)
+        }
 
     @Test
-    fun `calling execute with a non 2xx response throws an exception`() = runTest {
-        initSubject(testScheduler)
-        val expectedErrorResponse = "expectedErrorResponse"
-        val inputStream = mockk<InputStream>(relaxed = true)
-        every { connection.responseCode } returns 300
-        every { connection.errorStream } returns inputStream
-        every { connection.contentEncoding } returns "gzip"
-        every { (responseParser.parse(inputStream, true)) } returns expectedErrorResponse
+    fun `calling execute with a non 2xx response throws an exception`() =
+        runTest {
+            initSubject(testScheduler)
+            val expectedErrorResponse = "expectedErrorResponse"
+            val inputStream = mockk<InputStream>(relaxed = true)
+            every { connection.responseCode } returns 300
+            every { connection.errorStream } returns inputStream
+            every { connection.contentEncoding } returns "gzip"
+            every { (responseParser.parse(inputStream, true)) } returns expectedErrorResponse
 
-        val exception = assertFailsWith<IOException> {
+            val exception =
+                assertFailsWith<IOException> {
+                    subject.execute(url, jsonBody)
+                }
+
+            assertEquals("HTTP 300: $expectedErrorResponse", exception.message)
+        }
+
+    @Test
+    fun `calling execute calls connection disconnect`() =
+        runTest {
+            initSubject(testScheduler)
+
             subject.execute(url, jsonBody)
+
+            verify { connection.disconnect() }
         }
-
-        assertEquals("HTTP 300: $expectedErrorResponse", exception.message)
-    }
-
-    @Test
-    fun `calling execute calls connection disconnect`() = runTest {
-        initSubject(testScheduler)
-
-        subject.execute(url, jsonBody)
-
-        verify { connection.disconnect() }
-    }
 }
