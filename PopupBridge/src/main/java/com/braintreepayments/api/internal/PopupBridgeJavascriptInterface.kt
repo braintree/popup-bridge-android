@@ -11,18 +11,18 @@ import android.webkit.JavascriptInterface
 internal class PopupBridgeJavascriptInterface(
     private val returnUrlScheme: String,
 ) {
-
     var onOpen: ((url: String?) -> Unit)? = null
     var onSendMessage: ((messageName: String?, data: String?) -> Unit)? = null
 
     @Suppress("ImplicitDefaultLocale")
     @get:JavascriptInterface
     val returnUrlPrefix: String
-        get() = String.format(
-            "%s://%s/",
-            returnUrlScheme,
-            POPUP_BRIDGE_URL_HOST
-        )
+        get() =
+            String.format(
+                "%s://%s/",
+                returnUrlScheme,
+                POPUP_BRIDGE_URL_HOST,
+            )
 
     @JavascriptInterface
     fun open(url: String?) {
@@ -35,7 +35,10 @@ internal class PopupBridgeJavascriptInterface(
     }
 
     @JavascriptInterface
-    fun sendMessage(messageName: String?, data: String?) {
+    fun sendMessage(
+        messageName: String?,
+        data: String?,
+    ) {
         onSendMessage?.invoke(messageName, data)
     }
 
