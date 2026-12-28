@@ -5,6 +5,7 @@ browserSwitchVersion = "3.5.1"
 coreVersion = "1.6.1"
 datastorePreferencesVersion = "1.1.4"
 detekt = "1.23.6"
+ktlint_plugin = "14.2.0"
 deviceAutomatorVersion = "1.0.0"
 androidGradlePlugin = "8.13.2"
 junitVersion = "4.13.2"
@@ -39,4 +40,5 @@ robolectric-junit-platform = { module = "org.robolectric:junit-platform", versio
 [plugins]
 detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlinAndroidVersion" }
+ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlint_plugin" }
 nexus-publish-plugin = { id = "io.github.gradle-nexus.publish-plugin", version.ref = "nexusPublishPluginVersion" }

@@ -6,9 +6,11 @@ case $command_name in
   lint)
     ./gradlew clean lint
     ./gradlew detekt --auto-correct
+    ./gradlew ktlintCheck
     ;;
   lint-check)
     ./gradlew clean lint
     ./gradlew detekt
+    ./gradlew ktlintCheck
     ;;
 esac
