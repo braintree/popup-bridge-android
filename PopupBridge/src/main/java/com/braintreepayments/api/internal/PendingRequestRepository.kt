@@ -21,9 +21,8 @@ val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "po
 internal class PendingRequestRepository(
     context: Context,
     private val dataStore: DataStore<Preferences> = context.dataStore,
-    private val dispatcher: CoroutineDispatcher = Dispatchers.IO
+    private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
-
     private val pendingRequestKey = stringPreferencesKey("pending_request")
 
     suspend fun storePendingRequest(pendingRequest: String) {
@@ -34,13 +33,13 @@ internal class PendingRequestRepository(
         }
     }
 
-    suspend fun getPendingRequest(): String? {
-        return withContext(dispatcher) {
-            dataStore.data.map { preferences: Preferences ->
-                preferences[pendingRequestKey]
-            }.firstOrNull()
+    suspend fun getPendingRequest(): String? =
+        withContext(dispatcher) {
+            dataStore.data
+                .map { preferences: Preferences ->
+                    preferences[pendingRequestKey]
+                }.firstOrNull()
         }
-    }
 
     suspend fun clearPendingRequest() {
         withContext(dispatcher) {

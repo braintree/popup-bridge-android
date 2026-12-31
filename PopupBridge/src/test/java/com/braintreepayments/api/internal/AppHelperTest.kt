@@ -10,7 +10,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class AppHelperTest {
-
     @Test
     fun `test isAppInstalled returns true when app is installed`() {
         val mockContext = mockk<Context>()

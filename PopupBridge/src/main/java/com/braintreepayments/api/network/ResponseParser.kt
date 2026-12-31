@@ -10,17 +10,17 @@ import java.util.zip.GZIPInputStream
  * Parses the response from an HTTP request.
  */
 internal class ResponseParser {
-
     @Suppress("MagicNumber")
     fun parse(
         inputStream: InputStream,
         isGzipEncoded: Boolean,
     ): String {
-        val input = if (isGzipEncoded) {
-            GZIPInputStream(inputStream)
-        } else {
-            inputStream
-        }
+        val input =
+            if (isGzipEncoded) {
+                GZIPInputStream(inputStream)
+            } else {
+                inputStream
+            }
 
         try {
             val output = ByteArrayOutputStream()

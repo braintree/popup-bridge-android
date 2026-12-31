@@ -7,7 +7,6 @@ import com.braintreepayments.api.popupbridge.BuildConfig
 internal class DeviceRepository(
     private val context: Context,
 ) {
-
     fun getAppId(): String = context.packageName
 
     fun getAppName(): String {
@@ -36,7 +35,8 @@ internal class DeviceRepository(
         get() = BuildConfig.VERSION_NAME
 
     val isDeviceEmulator: Boolean
-        get() = Build.BRAND.startsWith("generic") &&
+        get() =
+            Build.BRAND.startsWith("generic") &&
                 Build.DEVICE.startsWith("generic") ||
                 Build.FINGERPRINT.startsWith("generic") ||
                 Build.FINGERPRINT.startsWith("unknown") ||

@@ -4,9 +4,8 @@ package com.braintreepayments.api.internal
  * This class is responsible for holding parameters that are sent with analytic events.
  */
 internal class AnalyticsParamRepository(
-    private val uuidHelper: UUIDHelper = UUIDHelper()
+    private val uuidHelper: UUIDHelper = UUIDHelper(),
 ) {
-
     private lateinit var _sessionId: String
 
     /**
@@ -28,7 +27,6 @@ internal class AnalyticsParamRepository(
     }
 
     companion object {
-
         /**
          * Singleton instance of the AnalyticsParamRepository.
          */

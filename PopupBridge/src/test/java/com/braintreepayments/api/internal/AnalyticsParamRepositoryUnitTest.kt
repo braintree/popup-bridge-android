@@ -9,7 +9,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 
 class AnalyticsParamRepositoryUnitTest {
-
     private lateinit var uuidHelper: UUIDHelper
     private lateinit var analyticsParamRepository: AnalyticsParamRepository
 

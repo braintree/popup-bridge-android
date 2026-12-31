@@ -1,11 +1,10 @@
 package com.braintreepayments.api.internal
 
+import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import org.junit.jupiter.api.Test
 
 class UUIDHelperUnitTest {
-
     @Test
     fun `formattedUUID should return a UUID without dashes`() {
         val uuidHelper = UUIDHelper()

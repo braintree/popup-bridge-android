@@ -14,28 +14,27 @@ import com.braintreepayments.api.internal.AnalyticsParamRepository
 import com.braintreepayments.api.internal.PendingRequestRepository
 import com.braintreepayments.api.internal.PopupBridgeJavascriptInterface
 import com.braintreepayments.api.util.CoroutineTestRule
+import io.mockk.clearMocks
 import io.mockk.coEvery
 import io.mockk.coVerify
-import io.mockk.clearMocks
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.json.JSONException
 import org.json.JSONObject
-import org.junit.jupiter.api.extension.RegisterExtension
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
+import org.junit.jupiter.api.extension.RegisterExtension
 import org.robolectric.junit.jupiter.RobolectricExtension
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 @ExtendWith(RobolectricExtension::class)
 class PopupBridgeClientUnitTest {
-
     @JvmField
     @RegisterExtension
     val coroutineTestRule = CoroutineTestRule()
@@ -69,7 +68,7 @@ class PopupBridgeClientUnitTest {
         activity: ComponentActivity = activityMock,
         webView: WebView = webViewMock,
         browserSwitchClient: BrowserSwitchClient = this.browserSwitchClient,
-        additionalMocks: () -> Unit = {}
+        additionalMocks: () -> Unit = {},
     ) {
         every { webView.post(capture(runnableSlot)) } returns true
         coEvery { pendingRequestRepository.getPendingRequest() } returns pendingRequest
@@ -78,18 +77,19 @@ class PopupBridgeClientUnitTest {
 
         additionalMocks()
 
-        subject = PopupBridgeClient(
-            activity = activity,
-            webView = webView,
-            returnUrlScheme = returnUrlScheme,
-            popupBridgeWebViewClient = popupBridgeWebViewClient,
-            browserSwitchClient = browserSwitchClient,
-            pendingRequestRepository = pendingRequestRepository,
-            coroutineScope = TestScope(testDispatcher),
-            analyticsClient = analyticsClient,
-            analyticsParamRepository = analyticsParamRepository,
-            popupBridgeJavascriptInterface = popupBridgeJavascriptInterface,
-        )
+        subject =
+            PopupBridgeClient(
+                activity = activity,
+                webView = webView,
+                returnUrlScheme = returnUrlScheme,
+                popupBridgeWebViewClient = popupBridgeWebViewClient,
+                browserSwitchClient = browserSwitchClient,
+                pendingRequestRepository = pendingRequestRepository,
+                coroutineScope = TestScope(testDispatcher),
+                analyticsClient = analyticsClient,
+                analyticsParamRepository = analyticsParamRepository,
+                popupBridgeJavascriptInterface = popupBridgeJavascriptInterface,
+            )
     }
 
     @Test
@@ -108,47 +108,52 @@ class PopupBridgeClientUnitTest {
     }
 
     @Test
-    fun `when handleReturnToApp is called multiple times, only one is executed`() = runTest {
-        initializeClient()
+    fun `when handleReturnToApp is called multiple times, only one is executed`() =
+        runTest {
+            initializeClient()
 
-        subject.handleReturnToApp(intent)
-        subject.handleReturnToApp(intent)
-        testScheduler.advanceUntilIdle()
+            subject.handleReturnToApp(intent)
+            subject.handleReturnToApp(intent)
+            testScheduler.advanceUntilIdle()
 
-        coVerify(exactly = 1) { pendingRequestRepository.getPendingRequest() }
-    }
-
-    @Test
-    fun `when handleReturnToApp is called with a null pending request, nothing happens`() = runTest {
-        initializeClient()
-        coEvery { pendingRequestRepository.getPendingRequest() } returns null
-
-        subject.handleReturnToApp(intent)
-        testScheduler.advanceUntilIdle()
-
-        verify(exactly = 0) { browserSwitchClient.completeRequest(any(), any()) }
-    }
+            coVerify(exactly = 1) { pendingRequestRepository.getPendingRequest() }
+        }
 
     @Test
-    fun `when handleReturnToApp is called, the request in pendingRequestRepository is cleared`() = runTest {
-        initializeClient()
+    fun `when handleReturnToApp is called with a null pending request, nothing happens`() =
+        runTest {
+            initializeClient()
+            coEvery { pendingRequestRepository.getPendingRequest() } returns null
 
-        subject.handleReturnToApp(intent)
-        testScheduler.advanceUntilIdle()
+            subject.handleReturnToApp(intent)
+            testScheduler.advanceUntilIdle()
 
-        coVerify { pendingRequestRepository.clearPendingRequest() }
-    }
+            verify(exactly = 0) { browserSwitchClient.completeRequest(any(), any()) }
+        }
+
+    @Test
+    fun `when handleReturnToApp is called, the request in pendingRequestRepository is cleared`() =
+        runTest {
+            initializeClient()
+
+            subject.handleReturnToApp(intent)
+            testScheduler.advanceUntilIdle()
+
+            coVerify { pendingRequestRepository.clearPendingRequest() }
+        }
 
     @Test
     fun `when handleReturnToApp is called and browser switch succeeds but uri host doesn't match, nothing happens`() =
         runTest {
-            val returnUrl = Uri.Builder()
-                .scheme("my-custom-url-scheme")
-                .authority("unknown-host") // non popup bridge host
-                .path("mypath")
-                .appendQueryParameter("foo", "bar")
-                .appendQueryParameter("baz", "qux")
-                .build()
+            val returnUrl =
+                Uri
+                    .Builder()
+                    .scheme("my-custom-url-scheme")
+                    .authority("unknown-host") // non popup bridge host
+                    .path("mypath")
+                    .appendQueryParameter("foo", "bar")
+                    .appendQueryParameter("baz", "qux")
+                    .build()
 
             val browserSwitchFinalResult = mockk<BrowserSwitchFinalResult.Success>()
             every { browserSwitchClient.completeRequest(intent, pendingRequest) } returns browserSwitchFinalResult
@@ -162,43 +167,51 @@ class PopupBridgeClientUnitTest {
         }
 
     @Test
-    fun `when handleReturnToApp is called and browser switch succeeds, success javascript is run`() = runTest {
-        val returnUrl = Uri.Builder()
-            .scheme("my-custom-url-scheme")
-            .authority("popupbridgev1")
-            .path("mypath")
-            .appendQueryParameter("first", "first_value")
-            .appendQueryParameter("second", "second_value")
-            .build()
+    fun `when handleReturnToApp is called and browser switch succeeds, success javascript is run`() =
+        runTest {
+            val returnUrl =
+                Uri
+                    .Builder()
+                    .scheme("my-custom-url-scheme")
+                    .authority("popupbridgev1")
+                    .path("mypath")
+                    .appendQueryParameter("first", "first_value")
+                    .appendQueryParameter("second", "second_value")
+                    .build()
 
-        val browserSwitchFinalResult = mockk<BrowserSwitchFinalResult.Success>()
-        every { browserSwitchClient.completeRequest(intent, pendingRequest) } returns browserSwitchFinalResult
-        every { browserSwitchFinalResult.returnUrl } returns returnUrl
+            val browserSwitchFinalResult = mockk<BrowserSwitchFinalResult.Success>()
+            every { browserSwitchClient.completeRequest(intent, pendingRequest) } returns browserSwitchFinalResult
+            every { browserSwitchFinalResult.returnUrl } returns returnUrl
 
-        val payloadJson = JSONObject().apply {
-            val queryItems = JSONObject().apply {
-                put("first", "first_value")
-                put("second", "second_value")
+            val payloadJson =
+                JSONObject().apply {
+                    val queryItems =
+                        JSONObject().apply {
+                            put("first", "first_value")
+                            put("second", "second_value")
+                        }
+                    put("path", "/mypath")
+                    put("queryItems", queryItems)
+                    put("hash", returnUrl.fragment)
+                }
+            val expectedJavascriptString =
+                getExpectedOnCompleteJavascript(null, payloadJson.toString())
+
+            initializeClient()
+
+            subject.handleReturnToApp(intent)
+            testScheduler.advanceUntilIdle()
+            runnableSlot.captured.run()
+
+            verify {
+                webViewMock.evaluateJavascript(
+                    withArg { javascriptString ->
+                        assertEquals(expectedJavascriptString, javascriptString)
+                    },
+                    null,
+                )
             }
-            put("path", "/mypath")
-            put("queryItems", queryItems)
-            put("hash", returnUrl.fragment)
         }
-        val expectedJavascriptString =
-            getExpectedOnCompleteJavascript(null, payloadJson.toString())
-
-        initializeClient()
-
-        subject.handleReturnToApp(intent)
-        testScheduler.advanceUntilIdle()
-        runnableSlot.captured.run()
-
-        verify {
-            webViewMock.evaluateJavascript(withArg { javascriptString ->
-                assertEquals(expectedJavascriptString, javascriptString)
-            }, null)
-        }
-    }
 
     @Test
     fun `handleReturnToApp succeeds but throws JSONException, error is populated`() =
@@ -220,173 +233,228 @@ class PopupBridgeClientUnitTest {
             runnableSlot.captured.run()
 
             verify {
-                webViewMock.evaluateJavascript(withArg { javascriptString ->
-                    val expected =
-                        "onComplete(\"Failed to parse query items from return URL. exception message\", null)"
-                    assertTrue(javascriptString.contains(expected))
-                    assertFalse(javascriptString.contains("new Error("))
-                }, null)
+                webViewMock.evaluateJavascript(
+                    withArg { javascriptString ->
+                        val expected =
+                            "onComplete(\"Failed to parse query items from return URL. exception message\", null)"
+                        assertTrue(javascriptString.contains(expected))
+                        assertFalse(javascriptString.contains("new Error("))
+                    },
+                    null,
+                )
             }
         }
 
     @Test
-    fun `when handleReturnToApp is called and browser switch fails, error javascript is run`() = runTest {
-        val browserSwitchFinalResult = mockk<BrowserSwitchFinalResult.Failure>()
-        every { browserSwitchClient.completeRequest(intent, pendingRequest) } returns browserSwitchFinalResult
-        val exception = BrowserSwitchException("error message")
-        every { browserSwitchFinalResult.error } returns exception
-        initializeClient()
+    fun `when handleReturnToApp is called and browser switch fails, error javascript is run`() =
+        runTest {
+            val browserSwitchFinalResult = mockk<BrowserSwitchFinalResult.Failure>()
+            every { browserSwitchClient.completeRequest(intent, pendingRequest) } returns browserSwitchFinalResult
+            val exception = BrowserSwitchException("error message")
+            every { browserSwitchFinalResult.error } returns exception
+            initializeClient()
 
-        subject.handleReturnToApp(intent)
-        testScheduler.advanceUntilIdle()
-        runnableSlot.captured.run()
+            subject.handleReturnToApp(intent)
+            testScheduler.advanceUntilIdle()
+            runnableSlot.captured.run()
 
-        verify {
-            webViewMock.evaluateJavascript(withArg { javascriptString ->
-                    assertEquals(
-                        getExpectedOnCompleteJavascript("\"error message\"", null),
-                        javascriptString
+            verify {
+                webViewMock.evaluateJavascript(
+                    withArg { javascriptString ->
+                        assertEquals(
+                            getExpectedOnCompleteJavascript("\"error message\"", null),
+                            javascriptString,
+                        )
+                    },
+                    null,
+                )
+            }
+        }
+
+    @Test
+    fun `handleReturnToApp with non matching return uri dispatches cancel js`() =
+        runTest {
+            val dataUri = "other-scheme://popupbridgev1?color=blue".toUri()
+            val realIntent = Intent(Intent.ACTION_VIEW, dataUri)
+
+            initializeClient(
+                browserSwitchClient = realBrowserSwitchClient,
+                additionalMocks = {
+                    coEvery { pendingRequestRepository.getPendingRequest() } returns validPendingRequest
+                },
+            )
+
+            subject.handleReturnToApp(realIntent)
+            testScheduler.advanceUntilIdle()
+            runnableSlot.captured.run()
+
+            verify(exactly = 0) { analyticsClient.sendEvent(POPUP_BRIDGE_FAILED) }
+            verify(exactly = 1) { analyticsClient.sendEvent(POPUP_BRIDGE_CANCELED) }
+            verify(exactly = 1) {
+                webViewMock.evaluateJavascript(
+                    withArg { javascriptString ->
+                        assertTrue(javascriptString.contains("window.popupBridge.onCancel()"))
+                    },
+                    null,
+                )
+            }
+        }
+
+    @Test
+    fun `handleReturnToApp with hostile query params dispatches escaped success js`() =
+        runTest {
+            val payload = "</script><script>alert(1)</script>"
+            val quoteBackslash = "a\"b\\c"
+            val dataUri =
+                Uri
+                    .Builder()
+                    .scheme(returnUrlScheme)
+                    .authority("popupbridgev1")
+                    .appendQueryParameter("payload", payload)
+                    .appendQueryParameter("weird", quoteBackslash)
+                    .build()
+            val realIntent = Intent(Intent.ACTION_VIEW, dataUri)
+
+            initializeClient(
+                browserSwitchClient = realBrowserSwitchClient,
+                additionalMocks = {
+                    coEvery { pendingRequestRepository.getPendingRequest() } returns validPendingRequest
+                },
+            )
+
+            subject.handleReturnToApp(realIntent)
+            testScheduler.advanceUntilIdle()
+            runnableSlot.captured.run()
+
+            verify(exactly = 1) { analyticsClient.sendEvent(POPUP_BRIDGE_SUCCEEDED) }
+            verify(exactly = 1) {
+                webViewMock.evaluateJavascript(
+                    withArg { javascriptString ->
+                        assertTrue(javascriptString.contains("window.popupBridge.onComplete(null,"))
+                        assertFalse(javascriptString.contains(payload))
+                        assertFalse(javascriptString.contains(quoteBackslash))
+                    },
+                    null,
+                )
+            }
+        }
+
+    @Test
+    fun `success js escapes hostile payload in object literal`() =
+        runTest {
+            val payload = "1); alert(document.cookie);//"
+            val dataUri =
+                Uri
+                    .Builder()
+                    .scheme(returnUrlScheme)
+                    .authority("popupbridgev1")
+                    .appendQueryParameter("payload", payload)
+                    .build()
+            val realIntent = Intent(Intent.ACTION_VIEW, dataUri)
+
+            initializeClient(
+                browserSwitchClient = realBrowserSwitchClient,
+                additionalMocks = {
+                    coEvery { pendingRequestRepository.getPendingRequest() } returns validPendingRequest
+                },
+            )
+
+            subject.handleReturnToApp(realIntent)
+            testScheduler.advanceUntilIdle()
+            runnableSlot.captured.run()
+
+            verify(exactly = 1) { analyticsClient.sendEvent(POPUP_BRIDGE_SUCCEEDED) }
+            verify(exactly = 1) {
+                webViewMock.evaluateJavascript(
+                    withArg { javascriptString ->
+                        assertTrue(javascriptString.contains("onComplete(null, {"))
+                        assertTrue(javascriptString.contains("1); alert(document.cookie);\\/\\/"))
+                        assertFalse(javascriptString.contains(payload))
+                    },
+                    null,
+                )
+            }
+        }
+
+    @Test
+    fun `success js escapes u2028 and u2029 in payload`() =
+        runTest {
+            val dataUri =
+                Uri
+                    .Builder()
+                    .scheme(returnUrlScheme)
+                    .authority("popupbridgev1")
+                    .appendQueryParameter("lineSep", "a\u2028b")
+                    .appendQueryParameter("paraSep", "a\u2029b")
+                    .build()
+            val realIntent = Intent(Intent.ACTION_VIEW, dataUri)
+
+            initializeClient(
+                browserSwitchClient = realBrowserSwitchClient,
+                additionalMocks = {
+                    coEvery { pendingRequestRepository.getPendingRequest() } returns validPendingRequest
+                },
+            )
+
+            subject.handleReturnToApp(realIntent)
+            testScheduler.advanceUntilIdle()
+            runnableSlot.captured.run()
+
+            verify(exactly = 1) {
+                webViewMock.evaluateJavascript(
+                    withArg { javascriptString ->
+                        assertTrue(javascriptString.contains("\"a\\u2028b\""))
+                        assertTrue(javascriptString.contains("\"a\\u2029b\""))
+                        assertFalse(javascriptString.contains('\u2028'))
+                        assertFalse(javascriptString.contains('\u2029'))
+                    },
+                    null,
+                )
+            }
+        }
+
+    @Test
+    fun `error js encodes adversarial input as js literal`() =
+        runTest {
+            val cases =
+                listOf(
+                    "a\"b\\c" to "\"a\\\"b\\\\c\"",
+                    "</script>" to "\"<\\/script>\"",
+                    "a\u2028b" to "\"a\\u2028b\"",
+                    "a\u2029b" to "\"a\\u2029b\"",
+                    "a\u0000b" to "\"a\\u0000b\"",
+                    "\"+alert(1)+\"" to "\"\\\"+alert(1)+\\\"\"",
+                    "%s" to "\"%s\"",
+                    "%%" to "\"%%\"",
+                    "\\u0041" to "\"\\\\u0041\"",
+                )
+
+            for ((input, expected) in cases) {
+                resetClientMocks()
+                val result = mockk<BrowserSwitchFinalResult.Failure>()
+                every { browserSwitchClient.completeRequest(intent, pendingRequest) } returns result
+                every { result.error } returns BrowserSwitchException(input)
+                initializeClient()
+
+                subject.handleReturnToApp(intent)
+                testScheduler.advanceUntilIdle()
+                runnableSlot.captured.run()
+
+                verify(exactly = 1) {
+                    webViewMock.evaluateJavascript(
+                        withArg { script ->
+                            assertTrue(script.contains(expected))
+                        },
+                        null,
                     )
-                }, null)
-        }
-    }
-
-    @Test
-    fun `handleReturnToApp with non matching return uri dispatches cancel js`() = runTest {
-        val dataUri = "other-scheme://popupbridgev1?color=blue".toUri()
-        val realIntent = Intent(Intent.ACTION_VIEW, dataUri)
-
-        initializeClient(
-            browserSwitchClient = realBrowserSwitchClient,
-            additionalMocks = {
-                coEvery { pendingRequestRepository.getPendingRequest() } returns validPendingRequest
+                }
             }
-        )
-
-        subject.handleReturnToApp(realIntent)
-        testScheduler.advanceUntilIdle()
-        runnableSlot.captured.run()
-
-        verify(exactly = 0) { analyticsClient.sendEvent(POPUP_BRIDGE_FAILED) }
-        verify(exactly = 1) { analyticsClient.sendEvent(POPUP_BRIDGE_CANCELED) }
-        verify(exactly = 1) {
-            webViewMock.evaluateJavascript(withArg { javascriptString ->
-                assertTrue(javascriptString.contains("window.popupBridge.onCancel()"))
-            }, null)
         }
-    }
 
     @Test
-    fun `handleReturnToApp with hostile query params dispatches escaped success js`() = runTest {
-        val payload = "</script><script>alert(1)</script>"
-        val quoteBackslash = "a\"b\\c"
-        val dataUri = Uri.Builder()
-            .scheme(returnUrlScheme)
-            .authority("popupbridgev1")
-            .appendQueryParameter("payload", payload)
-            .appendQueryParameter("weird", quoteBackslash)
-            .build()
-        val realIntent = Intent(Intent.ACTION_VIEW, dataUri)
-
-        initializeClient(
-            browserSwitchClient = realBrowserSwitchClient,
-            additionalMocks = {
-                coEvery { pendingRequestRepository.getPendingRequest() } returns validPendingRequest
-            }
-        )
-
-        subject.handleReturnToApp(realIntent)
-        testScheduler.advanceUntilIdle()
-        runnableSlot.captured.run()
-
-        verify(exactly = 1) { analyticsClient.sendEvent(POPUP_BRIDGE_SUCCEEDED) }
-        verify(exactly = 1) {
-            webViewMock.evaluateJavascript(withArg { javascriptString ->
-                assertTrue(javascriptString.contains("window.popupBridge.onComplete(null,"))
-                assertFalse(javascriptString.contains(payload))
-                assertFalse(javascriptString.contains(quoteBackslash))
-            }, null)
-        }
-    }
-
-    @Test
-    fun `success js escapes hostile payload in object literal`() = runTest {
-        val payload = "1); alert(document.cookie);//"
-        val dataUri = Uri.Builder()
-            .scheme(returnUrlScheme)
-            .authority("popupbridgev1")
-            .appendQueryParameter("payload", payload)
-            .build()
-        val realIntent = Intent(Intent.ACTION_VIEW, dataUri)
-
-        initializeClient(
-            browserSwitchClient = realBrowserSwitchClient,
-            additionalMocks = {
-                coEvery { pendingRequestRepository.getPendingRequest() } returns validPendingRequest
-            }
-        )
-
-        subject.handleReturnToApp(realIntent)
-        testScheduler.advanceUntilIdle()
-        runnableSlot.captured.run()
-
-        verify(exactly = 1) { analyticsClient.sendEvent(POPUP_BRIDGE_SUCCEEDED) }
-        verify(exactly = 1) {
-            webViewMock.evaluateJavascript(withArg { javascriptString ->
-                assertTrue(javascriptString.contains("onComplete(null, {"))
-                assertTrue(javascriptString.contains("1); alert(document.cookie);\\/\\/"))
-                assertFalse(javascriptString.contains(payload))
-            }, null)
-        }
-    }
-
-    @Test
-    fun `success js escapes u2028 and u2029 in payload`() = runTest {
-        val dataUri = Uri.Builder()
-            .scheme(returnUrlScheme)
-            .authority("popupbridgev1")
-            .appendQueryParameter("lineSep", "a\u2028b")
-            .appendQueryParameter("paraSep", "a\u2029b")
-            .build()
-        val realIntent = Intent(Intent.ACTION_VIEW, dataUri)
-
-        initializeClient(
-            browserSwitchClient = realBrowserSwitchClient,
-            additionalMocks = {
-                coEvery { pendingRequestRepository.getPendingRequest() } returns validPendingRequest
-            }
-        )
-
-        subject.handleReturnToApp(realIntent)
-        testScheduler.advanceUntilIdle()
-        runnableSlot.captured.run()
-
-        verify(exactly = 1) {
-            webViewMock.evaluateJavascript(withArg { javascriptString ->
-                assertTrue(javascriptString.contains("\"a\\u2028b\""))
-                assertTrue(javascriptString.contains("\"a\\u2029b\""))
-                assertFalse(javascriptString.contains('\u2028'))
-                assertFalse(javascriptString.contains('\u2029'))
-            }, null)
-        }
-    }
-
-    @Test
-    fun `error js encodes adversarial input as js literal`() = runTest {
-        val cases = listOf(
-            "a\"b\\c" to "\"a\\\"b\\\\c\"",
-            "</script>" to "\"<\\/script>\"",
-            "a\u2028b" to "\"a\\u2028b\"",
-            "a\u2029b" to "\"a\\u2029b\"",
-            "a\u0000b" to "\"a\\u0000b\"",
-            "\"+alert(1)+\"" to "\"\\\"+alert(1)+\\\"\"",
-            "%s" to "\"%s\"",
-            "%%" to "\"%%\"",
-            "\\u0041" to "\"\\\\u0041\""
-        )
-
-        for ((input, expected) in cases) {
-            resetClientMocks()
+    fun `error js neutralizes script breakout attempt`() =
+        runTest {
+            val input = "1); alert(document.cookie);//"
             val result = mockk<BrowserSwitchFinalResult.Failure>()
             every { browserSwitchClient.completeRequest(intent, pendingRequest) } returns result
             every { result.error } returns BrowserSwitchException(input)
@@ -397,74 +465,60 @@ class PopupBridgeClientUnitTest {
             runnableSlot.captured.run()
 
             verify(exactly = 1) {
-                webViewMock.evaluateJavascript(withArg { script ->
-                    assertTrue(script.contains(expected))
-                }, null)
+                webViewMock.evaluateJavascript(
+                    withArg { script ->
+                        assertTrue(script.contains("\"1); alert(document.cookie);\\/\\/\""))
+                        assertFalse(script.contains("//"))
+                    },
+                    null,
+                )
             }
         }
-    }
 
     @Test
-    fun `error js neutralizes script breakout attempt`() = runTest {
-        val input = "1); alert(document.cookie);//"
-        val result = mockk<BrowserSwitchFinalResult.Failure>()
-        every { browserSwitchClient.completeRequest(intent, pendingRequest) } returns result
-        every { result.error } returns BrowserSwitchException(input)
-        initializeClient()
+    fun `handleReturnToApp dispatches exactly one terminal script per outcome`() =
+        runTest {
+            val successUrl =
+                Uri
+                    .Builder()
+                    .scheme(returnUrlScheme)
+                    .authority("popupbridgev1")
+                    .appendQueryParameter("color", "blue")
+                    .build()
+            val successResult = mockk<BrowserSwitchFinalResult.Success>()
+            every { browserSwitchClient.completeRequest(intent, pendingRequest) } returns successResult
+            every { successResult.returnUrl } returns successUrl
+            initializeClient()
 
-        subject.handleReturnToApp(intent)
-        testScheduler.advanceUntilIdle()
-        runnableSlot.captured.run()
+            subject.handleReturnToApp(intent)
+            testScheduler.advanceUntilIdle()
+            runnableSlot.captured.run()
 
-        verify(exactly = 1) {
-            webViewMock.evaluateJavascript(withArg { script ->
-                assertTrue(script.contains("\"1); alert(document.cookie);\\/\\/\""))
-                assertFalse(script.contains("//"))
-            }, null)
+            verify(exactly = 1) { webViewMock.evaluateJavascript(any(), null) }
+
+            resetClientMocks()
+            val failureResult = mockk<BrowserSwitchFinalResult.Failure>()
+            every { browserSwitchClient.completeRequest(intent, pendingRequest) } returns failureResult
+            every { failureResult.error } returns BrowserSwitchException("boom")
+            initializeClient()
+
+            subject.handleReturnToApp(intent)
+            testScheduler.advanceUntilIdle()
+            runnableSlot.captured.run()
+
+            verify(exactly = 1) { webViewMock.evaluateJavascript(any(), null) }
+
+            resetClientMocks()
+            val noResult = mockk<BrowserSwitchFinalResult.NoResult>()
+            every { browserSwitchClient.completeRequest(intent, pendingRequest) } returns noResult
+            initializeClient()
+
+            subject.handleReturnToApp(intent)
+            testScheduler.advanceUntilIdle()
+            runnableSlot.captured.run()
+
+            verify(exactly = 1) { webViewMock.evaluateJavascript(any(), null) }
         }
-    }
-
-    @Test
-    fun `handleReturnToApp dispatches exactly one terminal script per outcome`() = runTest {
-        val successUrl = Uri.Builder()
-            .scheme(returnUrlScheme)
-            .authority("popupbridgev1")
-            .appendQueryParameter("color", "blue")
-            .build()
-        val successResult = mockk<BrowserSwitchFinalResult.Success>()
-        every { browserSwitchClient.completeRequest(intent, pendingRequest) } returns successResult
-        every { successResult.returnUrl } returns successUrl
-        initializeClient()
-
-        subject.handleReturnToApp(intent)
-        testScheduler.advanceUntilIdle()
-        runnableSlot.captured.run()
-
-        verify(exactly = 1) { webViewMock.evaluateJavascript(any(), null) }
-
-        resetClientMocks()
-        val failureResult = mockk<BrowserSwitchFinalResult.Failure>()
-        every { browserSwitchClient.completeRequest(intent, pendingRequest) } returns failureResult
-        every { failureResult.error } returns BrowserSwitchException("boom")
-        initializeClient()
-
-        subject.handleReturnToApp(intent)
-        testScheduler.advanceUntilIdle()
-        runnableSlot.captured.run()
-
-        verify(exactly = 1) { webViewMock.evaluateJavascript(any(), null) }
-
-        resetClientMocks()
-        val noResult = mockk<BrowserSwitchFinalResult.NoResult>()
-        every { browserSwitchClient.completeRequest(intent, pendingRequest) } returns noResult
-        initializeClient()
-
-        subject.handleReturnToApp(intent)
-        testScheduler.advanceUntilIdle()
-        runnableSlot.captured.run()
-
-        verify(exactly = 1) { webViewMock.evaluateJavascript(any(), null) }
-    }
 
     @Test
     fun `when handleReturnToApp is called and browser switch returns no result, canceled javascript is run`() =
@@ -479,19 +533,24 @@ class PopupBridgeClientUnitTest {
             runnableSlot.captured.run()
 
             verify {
-                webViewMock.evaluateJavascript(withArg { javascriptString ->
-                    assertEquals(CANCELED_JAVASCRIPT, javascriptString)
-                }, null)
+                webViewMock.evaluateJavascript(
+                    withArg { javascriptString ->
+                        assertEquals(CANCELED_JAVASCRIPT, javascriptString)
+                    },
+                    null,
+                )
             }
         }
 
     @Test
     fun `when handleReturnToApp is called and browser switch succeeds, POPUP_BRIDGE_SUCCEEDED event is sent`() =
         runTest {
-            val returnUrl = Uri.Builder()
-                .scheme("my-custom-url-scheme")
-                .authority("popupbridgev1")
-                .build()
+            val returnUrl =
+                Uri
+                    .Builder()
+                    .scheme("my-custom-url-scheme")
+                    .authority("popupbridgev1")
+                    .build()
 
             val browserSwitchFinalResult = mockk<BrowserSwitchFinalResult.Success>()
             every { browserSwitchClient.completeRequest(intent, pendingRequest) } returns browserSwitchFinalResult
@@ -506,24 +565,25 @@ class PopupBridgeClientUnitTest {
         }
 
     @Test
-    fun `when handleReturnToApp is called and browser switch fails, POPUP_BRIDGE_FAILED event is sent`() = runTest {
-        val exception = JSONException("exception message")
-        val returnUrl: Uri = mockk(relaxed = true)
-        every { returnUrl.getQueryParameter(any()) } throws exception
-        every { returnUrl.host } returns "popupbridgev1"
-        every { returnUrl.queryParameterNames } returns setOf("param1", "param2")
+    fun `when handleReturnToApp is called and browser switch fails, POPUP_BRIDGE_FAILED event is sent`() =
+        runTest {
+            val exception = JSONException("exception message")
+            val returnUrl: Uri = mockk(relaxed = true)
+            every { returnUrl.getQueryParameter(any()) } throws exception
+            every { returnUrl.host } returns "popupbridgev1"
+            every { returnUrl.queryParameterNames } returns setOf("param1", "param2")
 
-        val browserSwitchFinalResult = mockk<BrowserSwitchFinalResult.Success>()
-        every { browserSwitchClient.completeRequest(intent, pendingRequest) } returns browserSwitchFinalResult
-        every { browserSwitchFinalResult.returnUrl } returns returnUrl
+            val browserSwitchFinalResult = mockk<BrowserSwitchFinalResult.Success>()
+            every { browserSwitchClient.completeRequest(intent, pendingRequest) } returns browserSwitchFinalResult
+            every { browserSwitchFinalResult.returnUrl } returns returnUrl
 
-        initializeClient()
+            initializeClient()
 
-        subject.handleReturnToApp(intent)
-        testScheduler.advanceUntilIdle()
+            subject.handleReturnToApp(intent)
+            testScheduler.advanceUntilIdle()
 
-        verify { analyticsClient.sendEvent(POPUP_BRIDGE_FAILED) }
-    }
+            verify { analyticsClient.sendEvent(POPUP_BRIDGE_FAILED) }
+        }
 
     @Test
     fun `when handleReturnToApp is called and browser switch returns no result, POPUP_BRIDGE_CANCELED event is sent`() =
@@ -555,11 +615,14 @@ class PopupBridgeClientUnitTest {
         onOpenSlot.captured.invoke("https://example.com")
 
         verify(exactly = 1) {
-            browserSwitchClient.start(activityMock, withArg { browserSwitchOptions ->
-                assertEquals("https://example.com".toUri(), browserSwitchOptions.url)
-                assertEquals(1, browserSwitchOptions.requestCode)
-                assertEquals(returnUrlScheme, browserSwitchOptions.returnUrlScheme)
-            })
+            browserSwitchClient.start(
+                activityMock,
+                withArg { browserSwitchOptions ->
+                    assertEquals("https://example.com".toUri(), browserSwitchOptions.url)
+                    assertEquals(1, browserSwitchOptions.requestCode)
+                    assertEquals(returnUrlScheme, browserSwitchOptions.returnUrlScheme)
+                },
+            )
         }
     }
 
@@ -567,7 +630,7 @@ class PopupBridgeClientUnitTest {
     fun `open called with BrowserSwitchStartResult Started, pendingRequest is stored in repository`() =
         runTest {
             every { browserSwitchClient.start(activityMock, any()) } returns
-                    BrowserSwitchStartResult.Started(pendingRequest)
+                BrowserSwitchStartResult.Started(pendingRequest)
             initializeClient()
 
             onOpenSlot.captured.invoke("https://example.com")
@@ -580,7 +643,7 @@ class PopupBridgeClientUnitTest {
     fun `when open is called with BrowserSwitchStartResult Failure, the error listener is invoked`() {
         val exception = Exception()
         every { browserSwitchClient.start(activityMock, any()) } returns
-                BrowserSwitchStartResult.Failure(exception)
+            BrowserSwitchStartResult.Failure(exception)
         val errorListener: PopupBridgeErrorListener = mockk(relaxed = true)
         initializeClient()
 
@@ -634,13 +697,17 @@ class PopupBridgeClientUnitTest {
             pendingRequestRepository,
             popupBridgeJavascriptInterface,
             analyticsClient,
-            answers = false
+            answers = false,
         )
     }
 
-    private fun getExpectedOnCompleteJavascript(error: String?, payload: String?): String {
-        return String.format(
-            ("" +
+    private fun getExpectedOnCompleteJavascript(
+        error: String?,
+        payload: String?,
+    ): String =
+        String.format(
+            (
+                "" +
                     "function notifyComplete() {" +
                     "  window.popupBridge.onComplete(%s, %s);" +
                     "}" +
@@ -651,12 +718,15 @@ class PopupBridgeClientUnitTest {
                     "  window.addEventListener('load', function () {" +
                     "    notifyComplete();" +
                     "  });" +
-                    "}"), error, payload
+                    "}"
+            ),
+            error,
+            payload,
         )
-    }
 
     companion object {
-        private const val CANCELED_JAVASCRIPT = ("" +
+        private const val CANCELED_JAVASCRIPT = (
+            "" +
                 "function notifyCanceled() {" +
                 "  if (typeof window.popupBridge.onCancel === 'function') {" +
                 "    window.popupBridge.onCancel();" +
@@ -671,6 +741,7 @@ class PopupBridgeClientUnitTest {
                 "  window.addEventListener('load', function () {" +
                 "    notifyCanceled();" +
                 "  });" +
-                "}")
+                "}"
+        )
     }
 }

@@ -9,7 +9,6 @@ internal class AnalyticsClient(
     private val coroutineScope: CoroutineScope,
     private val analyticsApi: AnalyticsApi = AnalyticsApi(context),
 ) {
-
     fun sendEvent(eventName: String) {
         coroutineScope.launch {
             analyticsApi.execute(eventName)

@@ -15,9 +15,8 @@ import javax.net.ssl.HttpsURLConnection
  */
 internal class PostRequestExecutor(
     private val responseParser: ResponseParser = ResponseParser(),
-    private val dispatcher: CoroutineDispatcher = Dispatchers.IO
+    private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
-
     @Suppress("MagicNumber")
     suspend fun execute(
         url: URL,
@@ -44,17 +43,19 @@ internal class PostRequestExecutor(
 
             // Read Response
             val responseCode = connection.responseCode
-            val inputStream = if (responseCode in 200..299) {
-                connection.inputStream
-            } else {
-                connection.errorStream
-            }
+            val inputStream =
+                if (responseCode in 200..299) {
+                    connection.inputStream
+                } else {
+                    connection.errorStream
+                }
 
             // Parse Response
-            val response = responseParser.parse(
-                inputStream = inputStream,
-                isGzipEncoded = connection.contentEncoding == "gzip"
-            )
+            val response =
+                responseParser.parse(
+                    inputStream = inputStream,
+                    isGzipEncoded = connection.contentEncoding == "gzip",
+                )
 
             if (responseCode in 200..299) {
                 response
